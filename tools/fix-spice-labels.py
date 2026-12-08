@@ -5,7 +5,7 @@ from scipy import ndimage as ndi
 SRC='/home/my_workspace/website-customizer/2.jpg'
 DPI=int(sys.argv[1]) if len(sys.argv)>1 else 300
 OVAL_MM=35.0
-STROKE_PX=2          # контур, пикселей готового изображения
+STROKE_PX=4          # контур, пикселей готового изображения
 SS=4                 # суперсэмплинг для гладких краёв
 
 im=Image.open(SRC).convert('L')
@@ -49,9 +49,10 @@ def render_oval(x,y,bw,bh,lid):
     Fi=Image.fromarray(F).resize(big,Image.LANCZOS)
     Gi=Image.fromarray(gc).resize(big,Image.LANCZOS)
     Fa=np.array(Fi); Ga=np.array(Gi)
+    Fa=ndi.gaussian_filter(Fa,sigma=0.9*k*SS)   # сглаживаем ступеньки/шум JPEG на кромке
     m_ss=Fa>128                         # форма овала
     # резкий текст: сигмоида вокруг порога (чуть выше 128, чтобы тонкие штрихи не рвались)
-    sig=lambda v:1/(1+np.exp((v-150)/(14*SS/2.0)))
+    sig=lambda v:1/(1+np.exp((v-150)/(3.0)))
     lo,hi=sig(255.0),sig(0.0)
     ink=np.clip((sig(Ga)-lo)/(hi-lo),0,1)   # 1 = чёрный
     ink[ink<0.06]=0                          # шум JPEG: белый фон строго 255
